@@ -53,13 +53,33 @@ def project_root(cwd):
         return None
     home = os.path.realpath(os.path.expanduser("~"))
     cur = os.path.realpath(cwd)
+    start = cur
     while True:
         if os.path.isdir(os.path.join(cur, ".hi-vibe")):
-            return None if os.path.isfile(os.path.join(cur, ".hi-vibe", "optout")) else cur
+            if os.path.isfile(os.path.join(cur, ".hi-vibe", "optout")):
+                return None
+            # 위로 올라가 찾은 폴더는 남이 심어 둔 것일 수 있다(예: 공용 임시 폴더의 가짜 마커 →
+            # 그 handover가 세션 시작 맥락으로 들어감). 세션 폴더 자신이 아니면 내 것이고 남이 못 쓰는 폴더만 받는다.
+            return cur if cur == start or _owned_private(cur) else None
         parent = os.path.dirname(cur)
         if cur == home or parent == cur:
             return None
         cur = parent
+
+
+def _owned_private(path):
+    """path와 그 안의 .hi-vibe/가 지금 사용자 소유이고 그룹·다른 사용자가 쓸 수 없나.
+    getuid가 없는 환경(Windows)에서는 소유 검사를 하지 않는다."""
+    if not hasattr(os, "getuid"):
+        return True
+    try:
+        for p in (path, os.path.join(path, ".hi-vibe")):
+            st = os.stat(p)
+            if st.st_uid != os.getuid() or st.st_mode & 0o022:
+                return False
+        return True
+    except OSError:
+        return False
 
 
 HEARTBEAT_FILE = "heartbeat.json"

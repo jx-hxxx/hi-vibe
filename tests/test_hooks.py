@@ -155,6 +155,13 @@ class CommonTest(TempProject):
         open(os.path.join(inner, ".hi-vibe", "optout"), "w").close()
         self.assertIsNone(_common.project_root(sub))          # 가장 가까운 프로젝트가 끄면 끔(위로 새지 않음)
         self.assertIsNone(_common.project_root(""))
+        os.remove(os.path.join(inner, ".hi-vibe", "optout"))
+        os.chmod(inner, 0o777)                                  # 남도 쓸 수 있는 위 폴더의 마커는 받지 않는다
+        try:
+            self.assertIsNone(_common.project_root(sub))
+            self.assertEqual(_common.project_root(inner), os.path.realpath(inner))   # 세션 폴더 자신은 그대로
+        finally:
+            os.chmod(inner, 0o755)
         other = tempfile.mkdtemp(prefix="vibe-noinit-")
         try:
             self.assertIsNone(_common.project_root(other))

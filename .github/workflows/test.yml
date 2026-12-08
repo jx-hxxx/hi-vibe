@@ -8,7 +8,7 @@ on:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04   # ubuntu-latest(26.04)에는 Python 3.8이 없다(2026-12-08 CI 실패)
     strategy:
       matrix:
         python-version: ["3.8", "3.9", "3.12"]

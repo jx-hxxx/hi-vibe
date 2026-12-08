@@ -3,6 +3,16 @@
 이 파일은 hi-vibe 플러그인 자체의 변경 이력입니다.
 형식: [Keep a Changelog](https://keepachangelog.com/ko/1.1.0/) · 버전: [Semantic Versioning](https://semver.org/lang/ko/)
 
+## [0.56.1] - 2026-12-08
+<!-- show:ko **위로 찾기에 안전장치를 더했어요.** 0.56.0부터 안쪽 폴더에서도 가장 가까운 hi-vibe 프로젝트를 위로 올라가며 찾는데, 공용 임시 폴더처럼 **남도 쓸 수 있는 곳에 누가 `.hi-vibe/`를 심어 두면** 그 폴더의 인수인계가 세션 시작 때 Claude에게 들어갈 수 있었어요. 이제 위에서 찾은 폴더는 **내 것이고 남이 쓸 수 없는 폴더일 때만** 받아요. 세션이 바로 그 폴더에 있을 때는 예전과 같아요. 시험 서버가 새 Ubuntu로 바뀌며 Python 3.8을 못 깔아 시험이 통째로 취소되던 것도 고쳤어요. -->
+<!-- show:en **A safety check for the walk-up.** Since 0.56.0 hi-vibe walks up to the nearest project from an inner folder — but if someone **planted a `.hi-vibe/` in a shared, writable place** like a temp folder, its handover could reach Claude at session start. A folder found by walking up is now accepted **only if you own it and others cannot write to it**. Sitting directly in the folder works as before. Also fixed: the test runner moved to a new Ubuntu without Python 3.8, which cancelled the whole test run. -->
+
+### Security
+- **위로 찾은 프로젝트 폴더의 주인 확인** (2026-12-08, `_base._owned_private`) — `project_root`가 세션 폴더가 아닌 위 폴더에서 마커를 찾으면, 그 폴더와 `.hi-vibe/`가 지금 사용자 소유이고 그룹·다른 사용자 쓰기 권한이 없을 때만 받는다. 홈 밖(공용 임시 폴더 등)에서 남이 심은 마커와 handover가 SessionStart 맥락으로 들어가는 길을 막는다. `getuid`가 없는 Windows에서는 검사하지 않는다. 회귀 테스트에 「남도 쓸 수 있는 위 폴더는 거절, 세션 폴더 자신은 그대로」를 더했다.
+
+### Fixed
+- **CI가 Python 3.8을 못 깔아 시험 전체가 취소됐다** (2026-12-08, `test.yml`) — `ubuntu-latest`가 26.04로 바뀌며 3.8이 없어졌고, fail-fast로 3.9·3.12도 취소됐다. `ubuntu-24.04`로 고정했다.
+
 ## [0.56.0] - 2026-12-08
 <!-- show:ko **이제 프로젝트 안쪽 폴더에서 일해도 인수인계가 빠지지 않아요.** 지금까지는 세션이 `.hi-vibe/`가 있는 폴더 **바로 그 자리**에 있을 때만 기록 훅이 돌았어요. 그런데 Claude는 일하다 보면 `cd`로 안쪽 폴더(`proj/app/src` 같은 곳)에 들어가 있곤 해요. 그 상태로 압축되거나 세션이 끝나면 hi-vibe는 "여긴 프로젝트가 아니네"로 읽고 **아무것도 남기지 않았어요** — 실제로 그렇게 압축 한 번의 기록이 통째로 빠졌어요. 이제 기록 쪽 훅(세션 시작·종료, 압축 직전, 컨텍스트 안내, 답변 검사)은 **위로 올라가며 가장 가까운 hi-vibe 프로젝트를 찾아** 그 `handover.md`에 써요. 안쪽 폴더엔 아무 파일도 만들지 않아요. **리뷰·커밋 훅은 일부러 그대로 뒀어요** — 그 훅들은 git 저장소 단위로 도는데, 프로젝트 안에 따로 있는 git 저장소를 바깥 프로젝트 기준으로 리뷰하면 엉뚱한 범위를 보게 되거든요. -->
 <!-- show:en **Handovers no longer go missing when you work in a subfolder.** Until now the record hooks ran only when the session sat **exactly** in the folder holding `.hi-vibe/`. But Claude often `cd`s into an inner folder (`proj/app/src`) while working. If a compact or session end happened there, hi-vibe read "not a project" and **left nothing** — one compact's record was lost exactly this way. The record hooks (session start and end, pre-compact, context nudge, answer check) now **walk up to the nearest hi-vibe project** and write to its `handover.md`. Nothing is created in the inner folder. **The review and commit hooks are deliberately unchanged** — they work per git repository, and reviewing a separate inner git repo against the outer project would look at the wrong scope. -->
