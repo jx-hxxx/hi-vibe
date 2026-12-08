@@ -38,6 +38,30 @@ def project_gate(cwd):
     return not os.path.isfile(os.path.join(cwd, ".hi-vibe", "optout"))
 
 
+def project_root(cwd):
+    """가장 가까운 hi-vibe 프로젝트 폴더(`.hi-vibe/`가 있는 폴더) 또는 None.
+
+    세션이 프로젝트 안쪽 폴더로 옮겨 간 채(예: `proj/sub/pkg`) 압축·종료·시작돼도
+    인수인계가 빠지지 않도록 위로 올라가며 찾는다. 홈 폴더나 맨 위까지 가도 없으면
+    None — 바깥 폴더를 프로젝트로 오판하지 않는다. 가장 가까운 마커가 이긴다(안쪽에
+    따로 init한 프로젝트는 그 프로젝트에 쓴다). `optout`은 찾은 폴더 기준이다.
+
+    기록 쪽 훅(SessionStart·SessionEnd·PreCompact·컨텍스트 안내·답변 검사)이 쓴다.
+    git 저장소 단위로 도는 리뷰·커밋 훅은 `project_gate`(그 폴더 바로 안의 마커)를
+    그대로 쓴다 — 안쪽의 다른 git 저장소를 바깥 프로젝트 범위로 리뷰하지 않도록."""
+    if not cwd:
+        return None
+    home = os.path.realpath(os.path.expanduser("~"))
+    cur = os.path.realpath(cwd)
+    while True:
+        if os.path.isdir(os.path.join(cur, ".hi-vibe")):
+            return None if os.path.isfile(os.path.join(cur, ".hi-vibe", "optout")) else cur
+        parent = os.path.dirname(cur)
+        if cur == home or parent == cur:
+            return None
+        cur = parent
+
+
 HEARTBEAT_FILE = "heartbeat.json"
 
 

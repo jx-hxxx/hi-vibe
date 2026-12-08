@@ -30,7 +30,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from _base import (                                    # noqa: E402
-    HEARTBEAT_FILE, emit, emit_deny, file_lock, git_status, project_gate,
+    HEARTBEAT_FILE, emit, emit_deny, file_lock, git_status, project_gate, project_root,
     read_heartbeat, read_payload, run, touch_heartbeat, _run_git,
 )
 from _ci import (                                      # noqa: E402

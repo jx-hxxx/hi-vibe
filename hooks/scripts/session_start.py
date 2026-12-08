@@ -60,8 +60,8 @@ def _suggest_gate_once(cwd):
 
 
 def main(payload):
-    cwd = payload.get("cwd", "")
-    if not _common.project_gate(cwd):
+    cwd = _common.project_root(payload.get("cwd", ""))
+    if not cwd:
         return
     _common.touch_heartbeat(cwd, "SessionStart")
     source = payload.get("source", "startup")

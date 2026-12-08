@@ -142,6 +142,25 @@ class CommonTest(TempProject):
         self.assertFalse(_common.project_gate(tempfile.gettempdir()))
         self.assertFalse(_common.project_gate(""))
 
+    def test_project_root_walks_up_to_nearest_marker(self):
+        sub = os.path.join(self.root, "a", "b")
+        os.makedirs(sub)
+        real = os.path.realpath(self.root)
+        self.assertEqual(_common.project_root(sub), real)
+        self.assertEqual(_common.project_root(self.root), real)
+        self.assertFalse(_common.project_gate(sub))          # 리뷰·커밋 훅은 그대로 그 폴더 기준
+        inner = os.path.join(self.root, "a")
+        os.makedirs(os.path.join(inner, ".hi-vibe"))
+        self.assertEqual(_common.project_root(sub), os.path.realpath(inner))   # 가까운 마커가 이김
+        open(os.path.join(inner, ".hi-vibe", "optout"), "w").close()
+        self.assertIsNone(_common.project_root(sub))          # 가장 가까운 프로젝트가 끄면 끔(위로 새지 않음)
+        self.assertIsNone(_common.project_root(""))
+        other = tempfile.mkdtemp(prefix="vibe-noinit-")
+        try:
+            self.assertIsNone(_common.project_root(other))
+        finally:
+            shutil.rmtree(other, ignore_errors=True)
+
     def test_gate_ignores_user_own_handover(self):
         """사용자가 자기 목적으로 handover.md만 갖고 있고 .hi-vibe/가 없으면
         gate는 OFF여야 한다 — 남의 handover.md를 hi-vibe 것으로 오판·오염
@@ -319,6 +338,15 @@ class PreCompactTest(TempProject):
         self.assertIn("신규", text)      # untracked 파일 집계(new.py 등)
         self.assertIn("최근 검증:", text)
         self.assertIn("통과", text)
+
+    def test_subfolder_session_writes_to_project_handover(self):
+        """세션이 프로젝트 안쪽 폴더로 옮겨 간 채 압축돼도 위의 프로젝트 handover에 쓴다.
+        안쪽 폴더에는 아무것도 만들지 않는다."""
+        sub = os.path.join(self.root, "pkg", "deep")
+        os.makedirs(sub)
+        pre_compact.main({"cwd": sub, "transcript_path": "", "trigger": "auto", "session_id": "sub12345"})
+        self.assertIn("compact 직전", self.read_handover())
+        self.assertEqual(os.listdir(sub), [])
 
     def test_no_git_line_outside_repo(self):
         """git 저장소가 아니면 Git 줄을 조용히 생략(fail-open)."""

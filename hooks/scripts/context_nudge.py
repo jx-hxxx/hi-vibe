@@ -145,8 +145,8 @@ def new_level(cwd, sid, tokens, warn, window):
 
 
 def main(payload):
-    cwd = payload.get("cwd", "")
-    if not _common.project_gate(cwd):
+    cwd = _common.project_root(payload.get("cwd", ""))
+    if not cwd:
         return
     _common.touch_heartbeat(cwd, "UserPromptSubmit")
     enabled, warn, window = read_config(cwd)
